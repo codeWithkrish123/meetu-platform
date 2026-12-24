@@ -1,0 +1,30 @@
+# Example coturn configuration — replace all placeholder values before deploying.
+listening-port=3478
+tls-listening-port=5349
+
+# Set to your server's public IP (and private IP if behind cloud NAT, e.g. public/private)
+# external-ip=203.0.113.10
+
+realm=turn.example.com
+server-name=turn.example.com
+
+fingerprint
+lt-cred-mech
+
+# Replace with strong credentials (or switch to use-auth-secret for ephemeral HMAC creds)
+user=replace-turn-user:replace-strong-turn-password
+
+# TLS certificates (required for turns:// on port 5349)
+# cert=/etc/letsencrypt/live/turn.example.com/fullchain.pem
+# pkey=/etc/letsencrypt/live/turn.example.com/privkey.pem
+
+# Harden against loopback/private-network relay SSRF
+no-multicast-peers
+denied-peer-ip=10.0.0.0-10.255.255.255
+denied-peer-ip=172.16.0.0-172.31.255.255
+denied-peer-ip=192.168.0.0-192.168.255.255
+denied-peer-ip=127.0.0.0-127.255.255.255
+denied-peer-ip=::1
+
+min-port=49152
+max-port=65535

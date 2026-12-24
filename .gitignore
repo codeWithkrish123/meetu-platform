@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Environment and secrets (keep .env.example committed)
+.env
+.env.*
+!.env.example
+
+# Build outputs
+dist/
+build/
+.next/
+.vinext/
+.cloudflare/
+.wrangler/
+out/
+coverage/
+
+# TypeScript / caches
+*.tsbuildinfo
+.eslintcache
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

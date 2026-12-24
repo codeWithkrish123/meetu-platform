@@ -1,0 +1,46 @@
+flowchart TB
+  subgraph A[Host browser]
+    AUI["Next.js UI (Cloudflare Workers / vinext)"]
+    AM[Camera / microphone]
+    APC[RTCPeerConnection]
+    AS[Socket.IO client]
+    AUI --> AM
+    AUI --> APC
+    AUI --> AS
+  end
+  subgraph B["Application server (Render Web Service)"]
+    API[Express REST APIs]
+    IO[Socket.IO signaling / chat]
+    AUTH[Room capability + participant authorization]
+    SVC[Meeting / participant / chat services]
+    API --> AUTH
+    IO --> AUTH
+    AUTH --> SVC
+  end
+  subgraph DB["MongoDB (Docker local / Render Private or Atlas)"]
+    M[(meetings)]
+    P[(participants)]
+    C[(chatMessages)]
+    SVC --> M
+    SVC --> P
+    SVC --> C
+  end
+  subgraph G[Guest browser]
+    GUI["Next.js UI (Cloudflare Workers / vinext)"]
+    GM[Camera / microphone]
+    GPC[RTCPeerConnection]
+    GS[Socket.IO client]
+    GUI --> GM
+    GUI --> GPC
+    GUI --> GS
+  end
+  subgraph NET[ICE / NAT traversal]
+    TURN["STUN / TURN relay"]
+  end
+  AS <--> IO
+  GS <--> IO
+  API <--> AUI
+  API <--> GUI
+  APC -.-> TURN
+  GPC -.-> TURN
+  APC <-->|WebRTC media via ICE: direct or TURN relay| GPC
