@@ -181,7 +181,7 @@ See [.env.example](.env.example) for the full template. Never commit `.env` or p
 
 ## Testing
 
-- **Automated tests:** `npm.cmd run test` runs `34` backend tests (`foundation`, `tokens`, `meetings`, `signaling`, `chat`, `hardening` against live Docker MongoDB + Express + Socket.IO) and `5` frontend unit tests (`webrtc`, `media`).
+- **Automated tests:** `npm.cmd run test` runs `35` backend tests (`foundation`, `tokens`, `meetings`, `signaling`, `chat`, `hardening` against live Docker MongoDB + Express + Socket.IO) and `5` frontend unit tests (`webrtc`, `media`).
 - **Live local smoke checks:** Verified `http://localhost:3000` SSR routes (`200`), `http://localhost:4000/api/v1/health` & `/ready` (`200`), `STUN_URLS` in `iceServers`, real-time chat delivery, and host `meeting:ended` propagation.
 - **Not yet tested:** Physical two-device call over separate external networks (Wi-Fi vs cellular + TURN relay) and deployed Cloudflare Workers + Render HTTPS/WSS smoke checks (pending cloud deployment).
 
@@ -199,13 +199,13 @@ See [.env.example](.env.example) for the full template. Never commit `.env` or p
 ## Submission Checklist
 
 - **Public Live URL:** `https://<pending-cloudflare-worker-deployment>`
-- **GitHub Repository URL:** `https://github.com/<pending-git-push>`
+- **GitHub Repository URL:** `https://github.com/codeWithkrish123/meetu-platform`
 - **5–7 Minute Demo Video URL:** `<pending-recording>` (script ready in [docs/demo-script.md](docs/demo-script.md))
 
-- [x] `lint`, `typecheck`, `build:api`, Linux `build:web`, and `39/39` automated tests passing
+- [x] `lint`, `typecheck`, `build:api`, Linux `build:web`, and `40/40` automated tests passing
 - [x] `.env.example` present; `.env` and real secrets excluded via `.gitignore` / `.dockerignore`
 - [x] Architecture diagram, ADRs, deployment guide, and demo script documented
-- [ ] GitHub repository initialized and pushed
+- [x] GitHub repository initialized and pushed (`https://github.com/codeWithkrish123/meetu-platform`)
 - [ ] Production MongoDB (Atlas or paid Render Private Service) & TURN relay configured
 - [ ] Render (`meetu-api`) and Cloudflare Workers (`meetu-web`) deployed and verified over HTTPS/WSS from two separate devices/networks
 - [ ] 5–7 minute walkthrough video recorded
