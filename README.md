@@ -5,7 +5,7 @@ A focused, reliable 1:1 real-time video communication web application built for 
 - **Frontend:** Next.js App Router via [`vinext`](https://github.com/cloudflare/vinext) + `cf` CLI, targeting **Cloudflare Workers** (`apps/web`).
 - **Backend:** Node.js + Express 5 + Socket.IO + Mongoose + Zod, targeting a **Render Web Service** (`apps/api`, `render.yaml`).
 - **Database:** **MongoDB 8.0** via Docker Compose locally (`docker-compose.yml`); **MongoDB Atlas** or **Render Private Service + Persistent Disk** in production.
-- **Current status:** Codebase, `43/43` automated tests, Metered TURN lifecycle service (`apps/api/src/modules/turn/meteredTurn.service.ts`), Cloudflare Worker (`https://meetu-web.k2518694.workers.dev`), and Render API (`https://meetu-api.onrender.com`) deployed; final CORS/Metered secret sync on Render & external two-device call check remaining (see [docs/phase-status.md](docs/phase-status.md) and [docs/deployment.md](docs/deployment.md)).
+- **Current status:** Codebase, `43/43` automated tests, Metered TURN credential lifecycle (`24h` expiry, `12h` rotation, usage tracking), Cloudflare Worker (`https://meetu-web.k2518694.workers.dev`), Render API (`https://meetu-api.onrender.com`), MongoDB Atlas, and cross-origin HTTPS/WSS + `turns:` ICE delivery are all live and verified; only the manual external two-device call test & demo video recording remain (see [docs/phase-status.md](docs/phase-status.md) and [docs/deployment.md](docs/deployment.md)).
 
 ---
 
@@ -210,6 +210,6 @@ See [.env.example](.env.example) for the full template. Never commit `.env` or p
 - [x] `.env.example` present; `.env` and real secrets excluded via `.gitignore` / `.dockerignore`
 - [x] Architecture diagram, ADRs, deployment guide, and demo script documented
 - [x] GitHub repository initialized and pushed (`https://github.com/codeWithkrish123/meetu-platform`)
-- [x] Production MongoDB Atlas connected & Cloudflare Worker (`meetu-web`) deployed
-- [ ] Sync `METERED_SECRET_KEY` + `WEB_ORIGIN=https://meetu-web.k2518694.workers.dev` on Render and verify two-device external-network call
+- [x] Production MongoDB Atlas connected, Metered TURN (`turn:`/`turns:`), Render CORS, & Cloudflare Worker (`meetu-web`) verified live
+- [ ] Complete manual two-device call test across separate external networks (e.g. Wi-Fi + mobile cellular)
 - [ ] 5–7 minute walkthrough video recorded
