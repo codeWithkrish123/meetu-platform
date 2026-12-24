@@ -9,16 +9,38 @@ export type MongoReadinessState =
 
 let listenersAttached = false;
 
-function sanitizeDbError(err: unknown): { errorName: string; code?: string } {
+function sanitizeDbError(err: unknown): {
+  errorName: string;
+  code?: string;
+  topologyType?: string;
+  causeCode?: string;
+} {
   if (err && typeof err === "object") {
-    const record = err as { name?: unknown; code?: unknown };
+    const record = err as {
+      name?: unknown;
+      code?: unknown;
+      reason?: { type?: unknown };
+      cause?: { code?: unknown };
+    };
     const errorName =
       typeof record.name === "string" ? record.name : "DatabaseError";
     const code =
       typeof record.code === "string" || typeof record.code === "number"
         ? String(record.code)
         : undefined;
-    return code ? { errorName, code } : { errorName };
+    const topologyType =
+      typeof record.reason?.type === "string" ? record.reason.type : undefined;
+    const rawCauseCode = record.cause?.code;
+    const causeCode =
+      typeof rawCauseCode === "string" && /^[A-Z0-9_]+$/i.test(rawCauseCode)
+        ? rawCauseCode
+        : undefined;
+    return {
+      errorName,
+      ...(code ? { code } : {}),
+      ...(topologyType ? { topologyType } : {}),
+      ...(causeCode ? { causeCode } : {}),
+    };
   }
   return { errorName: "DatabaseError" };
 }
@@ -51,16 +73,22 @@ export async function connectMongo(
   attachConnectionListeners();
 
   try {
-    await mongoose.connect(mongodbUri, {
+    await mongoose.connect(mongodbUri.trim(), {
       serverSelectionTimeoutMS: timeoutMs,
       connectTimeoutMS: timeoutMs,
+      autoSelectFamily: false,
       autoIndex: process.env.NODE_ENV !== "production",
     });
   } catch (err: unknown) {
     const info = sanitizeDbError(err);
-    const wrapped = new Error(
-      `MongoDB connection failed (${info.errorName}${info.code ? `:${info.code}` : ""})`,
-    );
+    const details = [
+      `${info.errorName}${info.code ? `:${info.code}` : ""}`,
+      info.topologyType,
+      info.causeCode,
+    ]
+      .filter(Boolean)
+      .join(", ");
+    const wrapped = new Error(`MongoDB connection failed (${details})`);
     wrapped.name = "MongoConnectionError";
     throw wrapped;
   }

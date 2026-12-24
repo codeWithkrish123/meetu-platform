@@ -14,7 +14,7 @@ import { logger } from "./utils/logger.js";
 async function start(): Promise<void> {
   const env = parseEnv(process.env);
 
-  await connectMongo(env.mongodbUri);
+  await connectMongo(env.mongodbUri, 20000);
 
   const meetingService = new MeetingService(env);
   const chatService = new ChatService(env.chatMaxLength);
