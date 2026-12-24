@@ -11,12 +11,16 @@ import {
 } from "./modules/meetings/meeting.routes.js";
 import type { ChatService } from "./modules/chat/chat.service.js";
 import type { MeetingService } from "./modules/meetings/meeting.service.js";
+import type { MeteredTurnService } from "./modules/turn/meteredTurn.service.js";
+import { createTurnRouter } from "./modules/turn/turn.routes.js";
 
 export interface AppDependencies {
-  env: Pick<AppEnv, "webOrigins"> & Partial<Pick<AppEnv, "nodeEnv">>;
+  env: Pick<AppEnv, "webOrigins"> &
+    Partial<Pick<AppEnv, "nodeEnv" | "turnMonitorToken" | "meteredSecretKey">>;
   getReadiness: () => { ready: boolean; state: MongoReadinessState };
   meetingService?: MeetingService;
   chatService?: ChatService;
+  turnService?: MeteredTurnService;
   rateLimits?: MeetingRateLimitConfig;
 }
 
@@ -90,6 +94,17 @@ export function createApp(deps: AppDependencies): Express {
     app.use(
       "/api/v1/meetings",
       createMeetingRouter(deps.meetingService, deps.chatService, deps.rateLimits),
+    );
+  }
+
+  if (deps.turnService) {
+    app.use(
+      "/api/v1/turn",
+      createTurnRouter({
+        turnService: deps.turnService,
+        monitorToken: deps.env.turnMonitorToken,
+        meteredSecretKey: deps.env.meteredSecretKey,
+      }),
     );
   }
 

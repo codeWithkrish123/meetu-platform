@@ -122,6 +122,18 @@ export function createMeetingRouter(
     },
   );
 
+  router.get(
+    "/:roomId/ice-servers",
+    requireParticipant,
+    async (req: Request, res: Response) => {
+      const iceServers = await meetingService.getIceServers();
+      res.status(200).json({
+        data: { iceServers },
+        requestId: req.requestId,
+      });
+    },
+  );
+
   if (chatService) {
     router.use(
       "/:roomId/messages",

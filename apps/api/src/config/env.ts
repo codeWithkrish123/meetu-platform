@@ -69,6 +69,35 @@ const rawEnvSchema = z.object({
     .min(60)
     .max(86400)
     .default(3600),
+  METERED_APP_NAME: z
+    .string()
+    .trim()
+    .optional()
+    .default("")
+    .refine((value) => value.length === 0 || /^[a-z0-9-]+$/i.test(value), {
+      message: "must be a valid Metered app subdomain label",
+    }),
+  METERED_SECRET_KEY: z.string().trim().optional().default(""),
+  METERED_TURN_TTL_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(120)
+    .max(604800)
+    .default(86400),
+  METERED_TURN_ROTATE_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(60)
+    .max(302400)
+    .default(43200),
+  METERED_TURN_LABEL: z.string().trim().max(64).default("meetu-turn"),
+  METERED_USAGE_POLL_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(86400)
+    .default(3600),
+  TURN_MONITOR_TOKEN: z.string().trim().optional().default(""),
   INVITE_TTL_MINUTES: z.coerce.number().int().min(5).max(1440).default(60),
   ROOM_MAX_PARTICIPANTS: z.coerce.number().int().refine((n) => n === 2, {
     message: "MVP supports exactly 2 participants",
@@ -92,6 +121,13 @@ export interface AppEnv {
   cloudflareTurnKeyId: string;
   cloudflareTurnApiToken: string;
   cloudflareTurnTtlSeconds: number;
+  meteredAppName: string;
+  meteredSecretKey: string;
+  meteredTurnTtlSeconds: number;
+  meteredTurnRotateSeconds: number;
+  meteredTurnLabel: string;
+  meteredUsagePollSeconds: number;
+  turnMonitorToken: string;
   inviteTtlMinutes: number;
   roomMaxParticipants: 2;
   reconnectGraceSeconds: number;
@@ -148,6 +184,18 @@ export function parseEnv(
     }
   }
 
+  if (parsed.METERED_SECRET_KEY.length > 0 && parsed.METERED_APP_NAME.length === 0) {
+    prodIssues.push("METERED_APP_NAME (required when METERED_SECRET_KEY is configured)");
+  }
+  if (
+    parsed.METERED_TURN_ROTATE_SECONDS >
+    Math.floor(parsed.METERED_TURN_TTL_SECONDS / 2)
+  ) {
+    prodIssues.push(
+      "METERED_TURN_ROTATE_SECONDS (must be at most half of METERED_TURN_TTL_SECONDS)",
+    );
+  }
+
   if (prodIssues.length > 0) {
     const fields = prodIssues.map((item) => item.split(" ")[0] ?? "env");
     throw new EnvValidationError(
@@ -181,6 +229,13 @@ export function parseEnv(
     cloudflareTurnKeyId: parsed.CLOUDFLARE_TURN_KEY_ID.trim(),
     cloudflareTurnApiToken: parsed.CLOUDFLARE_TURN_API_TOKEN.trim(),
     cloudflareTurnTtlSeconds: parsed.CLOUDFLARE_TURN_TTL_SECONDS,
+    meteredAppName: parsed.METERED_APP_NAME.trim().toLowerCase(),
+    meteredSecretKey: parsed.METERED_SECRET_KEY.trim(),
+    meteredTurnTtlSeconds: parsed.METERED_TURN_TTL_SECONDS,
+    meteredTurnRotateSeconds: parsed.METERED_TURN_ROTATE_SECONDS,
+    meteredTurnLabel: parsed.METERED_TURN_LABEL.trim() || "meetu-turn",
+    meteredUsagePollSeconds: parsed.METERED_USAGE_POLL_SECONDS,
+    turnMonitorToken: parsed.TURN_MONITOR_TOKEN.trim(),
     inviteTtlMinutes: parsed.INVITE_TTL_MINUTES,
     roomMaxParticipants: 2,
     reconnectGraceSeconds: parsed.RECONNECT_GRACE_SECONDS,

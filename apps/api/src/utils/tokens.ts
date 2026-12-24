@@ -147,7 +147,7 @@ export function buildIceServers(
   return servers;
 }
 
-function isValidIceServerEntry(entry: unknown): entry is IceServerConfig {
+export function isValidIceServerEntry(entry: unknown): entry is IceServerConfig {
   if (!entry || typeof entry !== "object") {
     return false;
   }

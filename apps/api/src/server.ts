@@ -8,6 +8,7 @@ import {
 } from "./database/mongo.js";
 import { ChatService } from "./modules/chat/chat.service.js";
 import { MeetingService } from "./modules/meetings/meeting.service.js";
+import { MeteredTurnService } from "./modules/turn/meteredTurn.service.js";
 import { createRealtimeGateway } from "./realtime/socketServer.js";
 import { logger } from "./utils/logger.js";
 
@@ -16,13 +17,15 @@ async function start(): Promise<void> {
 
   await connectMongo(env.mongodbUri, 20000);
 
-  const meetingService = new MeetingService(env);
+  const turnService = new MeteredTurnService(env);
+  const meetingService = new MeetingService(env, undefined, turnService);
   const chatService = new ChatService(env.chatMaxLength);
   const app = createApp({
     env,
     getReadiness: getMongoReadiness,
     meetingService,
     chatService,
+    turnService,
   });
 
   const httpServer = http.createServer(app);
@@ -48,6 +51,8 @@ async function start(): Promise<void> {
     nodeEnv: env.nodeEnv,
   });
 
+  turnService.startBackgroundTasks();
+
   let shuttingDown = false;
   const shutdown = async (signal: string): Promise<void> => {
     if (shuttingDown) {
@@ -57,6 +62,7 @@ async function start(): Promise<void> {
     logger.info("Shutting down API server", { signal });
 
     try {
+      turnService.stop();
       await publisher.close();
       await new Promise<void>((resolve, reject) => {
         httpServer.close((err) => (err ? reject(err) : resolve()));

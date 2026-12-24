@@ -5,7 +5,7 @@ A focused, reliable 1:1 real-time video communication web application built for 
 - **Frontend:** Next.js App Router via [`vinext`](https://github.com/cloudflare/vinext) + `cf` CLI, targeting **Cloudflare Workers** (`apps/web`).
 - **Backend:** Node.js + Express 5 + Socket.IO + Mongoose + Zod, targeting a **Render Web Service** (`apps/api`, `render.yaml`).
 - **Database:** **MongoDB 8.0** via Docker Compose locally (`docker-compose.yml`); **MongoDB Atlas** or **Render Private Service + Persistent Disk** in production.
-- **Current status:** Local codebase, tests (`39/39`), and production docs complete; public cloud deployment awaits GitHub push, production `MONGODB_URI`, real TURN credentials, and `cf` CLI login (see [docs/phase-status.md](docs/phase-status.md) and [docs/deployment.md](docs/deployment.md)).
+- **Current status:** Codebase, `43/43` automated tests, Metered TURN lifecycle service (`apps/api/src/modules/turn/meteredTurn.service.ts`), Cloudflare Worker (`https://meetu-web.k2518694.workers.dev`), and Render API (`https://meetu-api.onrender.com`) deployed; final CORS/Metered secret sync on Render & external two-device call check remaining (see [docs/phase-status.md](docs/phase-status.md) and [docs/deployment.md](docs/deployment.md)).
 
 ---
 
@@ -147,7 +147,8 @@ See [.env.example](.env.example) for the full template. Never commit `.env` or p
 | `NODE_ENV`, `PORT`, `WEB_ORIGIN`, `PUBLIC_API_URL` | API | Server runtime, exact CORS allowlist, public API URL |
 | `MONGO_INITDB_ROOT_USERNAME`, `MONGO_INITDB_ROOT_PASSWORD`, `MONGO_DB_NAME`, `MONGODB_URI` | API / Docker | Local Docker MongoDB auth or production Atlas/Render URI |
 | `SESSION_SIGNING_SECRET`, `TOKEN_HASH_PEPPER` | API (secret) | `32+` char random secrets for `socketToken` signing & token hashing |
-| `STUN_URLS`, `TURN_URL`, `TURN_USERNAME`, `TURN_CREDENTIAL` | API (secret) | Server-delivered WebRTC ICE servers returned on `/join` |
+| `METERED_APP_NAME`, `METERED_SECRET_KEY`, `METERED_TURN_TTL_SECONDS`, `METERED_TURN_ROTATE_SECONDS` | API (secret) | Managed Metered TURN REST credentials (`24h` expiry, `12h` overlap rotation, per-credential usage polling) |
+| `STUN_URLS`, `TURN_URL`, `TURN_USERNAME`, `TURN_CREDENTIAL` | API (secret) | Fallback server-delivered WebRTC ICE servers returned on `/join` |
 | `INVITE_TTL_MINUTES`, `ROOM_MAX_PARTICIPANTS`, `RECONNECT_GRACE_SECONDS`, `CHAT_MAX_LENGTH` | API | Invite expiry (`60`), cap (`2`), grace (`45`), max chat chars (`2000`) |
 
 ---
@@ -169,6 +170,8 @@ See [.env.example](.env.example) for the full template. Never commit `.env` or p
 | `POST /api/v1/meetings/:roomId/join` | Token | `mode`: `host`, `guest`, or `reconnect` → `participantSessionToken`, `socketToken`, `iceServers` |
 | `POST /api/v1/meetings/:roomId/leave` | Bearer | Idempotent departure (`LEFT`) + emits `participant:left` |
 | `POST /api/v1/meetings/:roomId/end` | Bearer (`HOST`) | Idempotent host-only end (`ENDED`) + emits `meeting:ended` |
+| `GET /api/v1/meetings/:roomId/ice-servers` | Bearer | Refresh server-managed WebRTC `iceServers` for active room session |
+| `GET /api/v1/turn/usage` | Bearer (server monitor) | Account & per-credential Metered TURN usage (`usageInGB`) |
 | `GET /api/v1/meetings/:roomId/participants` | Bearer | Safe participant roster & join/leave timestamps |
 | `GET /api/v1/meetings/:roomId/messages` | Bearer | Chronological chat history (`before` cursor, `limit <= 100`) |
 | `POST /api/v1/meetings/:roomId/messages` | Bearer | Persist message idempotently (`messageId`) then emit `chat:new` |
@@ -181,7 +184,7 @@ See [.env.example](.env.example) for the full template. Never commit `.env` or p
 
 ## Testing
 
-- **Automated tests:** `npm.cmd run test` runs `35` backend tests (`foundation`, `tokens`, `meetings`, `signaling`, `chat`, `hardening` against live Docker MongoDB + Express + Socket.IO) and `5` frontend unit tests (`webrtc`, `media`).
+- **Automated tests:** `npm.cmd run test` runs `38` backend tests (`foundation`, `tokens`, `meetings`, `signaling`, `chat`, `hardening`, `meteredTurn` against live Docker MongoDB + Express + Socket.IO) and `5` frontend unit tests (`webrtc`, `media`).
 - **Live local smoke checks:** Verified `http://localhost:3000` SSR routes (`200`), `http://localhost:4000/api/v1/health` & `/ready` (`200`), `STUN_URLS` in `iceServers`, real-time chat delivery, and host `meeting:ended` propagation.
 - **Not yet tested:** Physical two-device call over separate external networks (Wi-Fi vs cellular + TURN relay) and deployed Cloudflare Workers + Render HTTPS/WSS smoke checks (pending cloud deployment).
 
@@ -198,14 +201,15 @@ See [.env.example](.env.example) for the full template. Never commit `.env` or p
 
 ## Submission Checklist
 
-- **Public Live URL:** `https://<pending-cloudflare-worker-deployment>`
+- **Public Live URL:** `https://meetu-web.k2518694.workers.dev`
+- **Public API URL:** `https://meetu-api.onrender.com`
 - **GitHub Repository URL:** `https://github.com/codeWithkrish123/meetu-platform`
 - **5–7 Minute Demo Video URL:** `<pending-recording>` (script ready in [docs/demo-script.md](docs/demo-script.md))
 
-- [x] `lint`, `typecheck`, `build:api`, Linux `build:web`, and `40/40` automated tests passing
+- [x] `lint`, `typecheck`, `build:api`, Linux `build:web`, and `43/43` automated tests passing
 - [x] `.env.example` present; `.env` and real secrets excluded via `.gitignore` / `.dockerignore`
 - [x] Architecture diagram, ADRs, deployment guide, and demo script documented
 - [x] GitHub repository initialized and pushed (`https://github.com/codeWithkrish123/meetu-platform`)
-- [ ] Production MongoDB (Atlas or paid Render Private Service) & TURN relay configured
-- [ ] Render (`meetu-api`) and Cloudflare Workers (`meetu-web`) deployed and verified over HTTPS/WSS from two separate devices/networks
+- [x] Production MongoDB Atlas connected & Cloudflare Worker (`meetu-web`) deployed
+- [ ] Sync `METERED_SECRET_KEY` + `WEB_ORIGIN=https://meetu-web.k2518694.workers.dev` on Render and verify two-device external-network call
 - [ ] 5–7 minute walkthrough video recorded

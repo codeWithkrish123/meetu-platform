@@ -32,6 +32,20 @@ services:
         sync: false
       - key: STUN_URLS
         sync: false
+      - key: METERED_APP_NAME
+        value: meetu
+      - key: METERED_SECRET_KEY
+        sync: false
+      - key: METERED_TURN_TTL_SECONDS
+        value: "86400"
+      - key: METERED_TURN_ROTATE_SECONDS
+        value: "43200"
+      - key: METERED_TURN_LABEL
+        value: meetu-turn
+      - key: METERED_USAGE_POLL_SECONDS
+        value: "3600"
+      - key: TURN_MONITOR_TOKEN
+        sync: false
       - key: TURN_URL
         sync: false
       - key: TURN_USERNAME

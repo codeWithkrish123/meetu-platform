@@ -22,6 +22,7 @@ import {
   verifyCapabilityToken,
 } from "../../utils/tokens.js";
 import type { MeetingRealtimePublisher } from "../../realtime/socketServer.js";
+import type { MeteredTurnService } from "../turn/meteredTurn.service.js";
 import type {
   CreateMeetingInput,
   JoinMeetingInput,
@@ -176,16 +177,30 @@ export type MeetingServiceEnv = Pick<
 
 export class MeetingService {
   private publisher?: MeetingRealtimePublisher;
+  private turnService?: MeteredTurnService;
 
   constructor(
     private readonly env: MeetingServiceEnv,
     publisher?: MeetingRealtimePublisher,
+    turnService?: MeteredTurnService,
   ) {
     this.publisher = publisher;
+    this.turnService = turnService;
   }
 
   setRealtimePublisher(publisher: MeetingRealtimePublisher): void {
     this.publisher = publisher;
+  }
+
+  setTurnService(turnService: MeteredTurnService): void {
+    this.turnService = turnService;
+  }
+
+  async getIceServers(): Promise<IceServerConfig[]> {
+    if (this.turnService) {
+      return this.turnService.getIceServers();
+    }
+    return resolveIceServers(this.env);
   }
 
   async createMeeting(input: CreateMeetingInput): Promise<CreateMeetingResult> {
@@ -561,7 +576,7 @@ export class MeetingService {
       },
       this.env.sessionSigningSecret,
     );
-    const iceServers = await resolveIceServers(this.env);
+    const iceServers = await this.getIceServers();
 
     return {
       roomId,
