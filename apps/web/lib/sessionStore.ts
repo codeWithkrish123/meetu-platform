@@ -23,6 +23,8 @@ export interface StoredMediaPrefs {
   videoEnabled: boolean;
   audioDeviceId?: string;
   videoDeviceId?: string;
+  audioOutputDeviceId?: string;
+  noiseSuppression?: boolean;
 }
 
 function readJson<T>(key: string): T | null {
@@ -107,6 +109,7 @@ export function loadMediaPrefs(roomId: string): StoredMediaPrefs {
     readJson<StoredMediaPrefs>(`meetu:prefs:${roomId}`) ?? {
       audioEnabled: true,
       videoEnabled: true,
+      noiseSuppression: true,
     }
   );
 }

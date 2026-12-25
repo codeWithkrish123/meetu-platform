@@ -16,6 +16,7 @@ export interface FriendlyMediaError {
 export interface MediaDeviceChoices {
   audioInputs: MediaDeviceInfo[];
   videoInputs: MediaDeviceInfo[];
+  audioOutputs: MediaDeviceInfo[];
 }
 
 export function mapMediaError(err: unknown): FriendlyMediaError {
@@ -96,6 +97,7 @@ export async function acquireLocalMedia(options: {
   video: boolean;
   audioDeviceId?: string;
   videoDeviceId?: string;
+  noiseSuppression?: boolean;
 }): Promise<{ stream: MediaStream | null; error: FriendlyMediaError | null }> {
   const supportError = checkMediaSupport();
   if (supportError) {
@@ -107,8 +109,19 @@ export async function acquireLocalMedia(options: {
   }
 
   const audioConstraint: boolean | MediaTrackConstraints = options.audio
-    ? options.audioDeviceId
-      ? { deviceId: { exact: options.audioDeviceId } }
+    ? options.audioDeviceId || options.noiseSuppression !== undefined
+      ? {
+          ...(options.audioDeviceId
+            ? { deviceId: { exact: options.audioDeviceId } }
+            : {}),
+          ...(options.noiseSuppression !== undefined
+            ? {
+                noiseSuppression: options.noiseSuppression,
+                echoCancellation: true,
+                autoGainControl: true,
+              }
+            : {}),
+        }
       : true
     : false;
   const videoConstraint: boolean | MediaTrackConstraints = options.video
@@ -137,6 +150,7 @@ export async function acquireLocalMediaWithFallback(options: {
   video: boolean;
   audioDeviceId?: string;
   videoDeviceId?: string;
+  noiseSuppression?: boolean;
 }): Promise<{
   stream: MediaStream | null;
   audioEnabled: boolean;
@@ -170,6 +184,7 @@ export async function acquireLocalMediaWithFallback(options: {
     audio: true,
     video: false,
     audioDeviceId: options.audioDeviceId,
+    noiseSuppression: options.noiseSuppression,
   });
   if (audioOnly.stream) {
     return {
@@ -221,15 +236,76 @@ export async function listMediaDevices(): Promise<MediaDeviceChoices> {
     typeof navigator === "undefined" ||
     !navigator.mediaDevices?.enumerateDevices
   ) {
-    return { audioInputs: [], videoInputs: [] };
+    return { audioInputs: [], videoInputs: [], audioOutputs: [] };
   }
   try {
     const devices = await navigator.mediaDevices.enumerateDevices();
     return {
       audioInputs: devices.filter((d) => d.kind === "audioinput"),
       videoInputs: devices.filter((d) => d.kind === "videoinput"),
+      audioOutputs: devices.filter((d) => d.kind === "audiooutput"),
     };
   } catch {
-    return { audioInputs: [], videoInputs: [] };
+    return { audioInputs: [], videoInputs: [], audioOutputs: [] };
+  }
+}
+
+export async function playTestSound(audioOutputDeviceId?: string): Promise<void> {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext })
+      .webkitAudioContext;
+  if (!AudioCtx) {
+    return;
+  }
+
+  const ctx = new AudioCtx();
+  try {
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25];
+
+    if (
+      audioOutputDeviceId &&
+      "setSinkId" in ctx &&
+      typeof (ctx as AudioContext & { setSinkId?: (id: string) => Promise<void> })
+        .setSinkId === "function"
+    ) {
+      await (
+        ctx as AudioContext & { setSinkId: (id: string) => Promise<void> }
+      )
+        .setSinkId(audioOutputDeviceId)
+        .catch(() => undefined);
+    }
+
+    notes.forEach((freq, index) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const start = now + index * 0.14;
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, start);
+
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.11, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.34);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.36);
+    });
+
+    await new Promise<void>((resolve) => {
+      window.setTimeout(() => {
+        void ctx.close().catch(() => undefined);
+        resolve();
+      }, 600);
+    });
+  } catch {
+    void ctx.close().catch(() => undefined);
   }
 }

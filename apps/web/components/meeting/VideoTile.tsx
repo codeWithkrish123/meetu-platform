@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { MicOffIcon } from "../ui/Icons.tsx";
 
 export interface VideoTileProps {
   displayName: string;
@@ -14,6 +15,8 @@ export interface VideoTileProps {
   emptyPlaceholderTitle?: string;
   emptyPlaceholderBody?: string;
   isWaiting?: boolean;
+  isSelf?: boolean;
+  compactOverlay?: boolean;
 }
 
 function getInitials(name: string): string {
@@ -38,6 +41,8 @@ export function VideoTile({
   emptyPlaceholderTitle,
   emptyPlaceholderBody,
   isWaiting = false,
+  isSelf = false,
+  compactOverlay = false,
 }: VideoTileProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hasLiveVideoTrack =
@@ -66,27 +71,35 @@ export function VideoTile({
   }, [stream]);
 
   return (
-    <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-lg">
+    <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-xl border border-white/[0.08] bg-[#1a1a1d] shadow-[0_12px_40px_rgba(0,0,0,0.45)]">
       <video
         ref={videoRef}
         autoPlay
         playsInline
         muted={muted}
-        className={`h-full w-full object-cover ${mirror ? "-scale-x-100" : ""} ${
-          hasLiveVideoTrack ? "opacity-100" : "opacity-0"
-        }`}
+        className={`h-full w-full object-cover transition-opacity duration-300 ${
+          mirror ? "-scale-x-100" : ""
+        } ${hasLiveVideoTrack ? "opacity-100" : "opacity-0"}`}
       />
 
       {!hasLiveVideoTrack ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-900/95 p-6 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full border border-slate-700 bg-slate-800 text-xl font-semibold text-slate-100">
-            {isWaiting ? "…" : getInitials(displayName)}
+        <div className="cal-fade-enter absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#17171a] p-6 text-center">
+          <div className="flex h-14 w-14 items-center justify-center rounded-full border border-white/[0.08] bg-[#222226] text-base font-medium tracking-tight text-zinc-200">
+            {isWaiting ? (
+              <span className="inline-flex gap-1">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-zinc-400" />
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-zinc-400 [animation-delay:180ms]" />
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-zinc-400 [animation-delay:360ms]" />
+              </span>
+            ) : (
+              getInitials(displayName)
+            )}
           </div>
           <div className="space-y-1">
-            <p className="text-sm font-semibold text-slate-100">
+            <p className="text-[13px] font-medium text-zinc-200">
               {emptyPlaceholderTitle ?? displayName}
             </p>
-            <p className="text-xs text-slate-400">
+            <p className="max-w-xs text-xs text-zinc-400">
               {emptyPlaceholderBody ??
                 (isWaiting
                   ? "Share the invitation link so your guest can join."
@@ -96,45 +109,39 @@ export function VideoTile({
         </div>
       ) : null}
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-transparent px-4 py-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-sm font-medium text-white">
+      {statusBadge ? (
+        <div className="pointer-events-none absolute right-3 top-3">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/25 bg-black/60 px-2.5 py-1 text-[11px] font-medium text-amber-200 backdrop-blur-md">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-300" />
+            {statusBadge}
+          </span>
+        </div>
+      ) : null}
+
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-black/75 via-black/30 to-transparent px-3 py-2.5">
+        <div className="inline-flex min-w-0 items-center gap-1.5 rounded-md bg-black/45 px-2 py-1 backdrop-blur-md">
+          <span className="truncate text-[12px] font-medium text-white">
             {displayName}
           </span>
-          <span className="rounded bg-slate-800/90 px-2 py-0.5 text-[11px] font-medium uppercase tracking-wide text-slate-300">
-            {roleLabel}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2 text-xs">
-          {statusBadge ? (
-            <span className="rounded-full border border-amber-400/30 bg-amber-500/15 px-2.5 py-0.5 font-medium text-amber-200">
-              {statusBadge}
+          {isSelf ? (
+            <span className="shrink-0 text-[12px] font-normal text-white/60">
+              (You)
+            </span>
+          ) : !compactOverlay ? (
+            <span className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-zinc-300">
+              {roleLabel}
             </span>
           ) : null}
-          {!isWaiting ? (
-            <>
-              <span
-                className={`rounded-full px-2 py-0.5 font-medium ${
-                  audioEnabled
-                    ? "bg-emerald-500/15 text-emerald-200"
-                    : "bg-rose-500/20 text-rose-200"
-                }`}
-              >
-                {audioEnabled ? "Mic on" : "Muted"}
-              </span>
-              <span
-                className={`rounded-full px-2 py-0.5 font-medium ${
-                  videoEnabled
-                    ? "bg-emerald-500/15 text-emerald-200"
-                    : "bg-slate-800 text-slate-300"
-                }`}
-              >
-                {videoEnabled ? "Cam on" : "Cam off"}
-              </span>
-            </>
-          ) : null}
         </div>
+
+        {!isWaiting && !compactOverlay && !audioEnabled ? (
+          <span
+            title="Microphone muted"
+            className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-rose-500/20 text-rose-300 backdrop-blur-md"
+          >
+            <MicOffIcon className="h-3.5 w-3.5" />
+          </span>
+        ) : null}
       </div>
     </div>
   );

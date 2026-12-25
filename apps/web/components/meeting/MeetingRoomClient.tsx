@@ -32,6 +32,16 @@ import {
   type MeetingRole,
 } from "../../lib/sessionStore.ts";
 import { PeerConnectionManager } from "../../lib/webrtc.ts";
+import {
+  CameraIcon,
+  CameraOffIcon,
+  CheckIcon,
+  CopyIcon,
+  MessageIcon,
+  MicIcon,
+  MicOffIcon,
+  PhoneOffIcon,
+} from "../ui/Icons.tsx";
 import { ChatPanel } from "./ChatPanel.tsx";
 import { VideoTile } from "./VideoTile.tsx";
 
@@ -379,6 +389,7 @@ export function MeetingRoomClient({ roomId }: MeetingRoomClientProps) {
         video: prefs.videoEnabled,
         audioDeviceId: prefs.audioDeviceId,
         videoDeviceId: prefs.videoDeviceId,
+        noiseSuppression: prefs.noiseSuppression,
       });
       if (!active) {
         stopMediaStream(mediaResult.stream);
@@ -649,6 +660,18 @@ export function MeetingRoomClient({ roomId }: MeetingRoomClientProps) {
     refreshHistoryAndRoster,
   ]);
 
+  const updateSavedMediaPrefs = useCallback(
+    (audio: boolean, video: boolean) => {
+      const prev = loadMediaPrefs(roomId);
+      saveMediaPrefs(roomId, {
+        ...prev,
+        audioEnabled: audio,
+        videoEnabled: video,
+      });
+    },
+    [roomId],
+  );
+
   async function handleToggleMic() {
     const next = !audioEnabled;
     const stream = localStreamRef.current;
@@ -658,13 +681,19 @@ export function MeetingRoomClient({ roomId }: MeetingRoomClientProps) {
       existingTrack.enabled = next;
       audioEnabledRef.current = next;
       setAudioEnabled(next);
-      saveMediaPrefs(roomId, { audioEnabled: next, videoEnabled });
+      updateSavedMediaPrefs(next, videoEnabled);
       emitMediaState(next, videoEnabled);
       return;
     }
 
     if (next) {
-      const acquired = await acquireLocalMedia({ audio: true, video: false });
+      const prefs = loadMediaPrefs(roomId);
+      const acquired = await acquireLocalMedia({
+        audio: true,
+        video: false,
+        audioDeviceId: prefs.audioDeviceId,
+        noiseSuppression: prefs.noiseSuppression,
+      });
       if (acquired.stream) {
         const targetStream = stream ?? new MediaStream();
         for (const t of acquired.stream.getAudioTracks()) {
@@ -676,7 +705,7 @@ export function MeetingRoomClient({ roomId }: MeetingRoomClientProps) {
         audioEnabledRef.current = true;
         setAudioEnabled(true);
         setMediaNotice(null);
-        saveMediaPrefs(roomId, { audioEnabled: true, videoEnabled });
+        updateSavedMediaPrefs(true, videoEnabled);
         emitMediaState(true, videoEnabled);
       } else if (acquired.error) {
         setMediaNotice(acquired.error);
@@ -693,13 +722,18 @@ export function MeetingRoomClient({ roomId }: MeetingRoomClientProps) {
       existingTrack.enabled = next;
       videoEnabledRef.current = next;
       setVideoEnabled(next);
-      saveMediaPrefs(roomId, { audioEnabled, videoEnabled: next });
+      updateSavedMediaPrefs(audioEnabled, next);
       emitMediaState(audioEnabled, next);
       return;
     }
 
     if (next) {
-      const acquired = await acquireLocalMedia({ audio: false, video: true });
+      const prefs = loadMediaPrefs(roomId);
+      const acquired = await acquireLocalMedia({
+        audio: false,
+        video: true,
+        videoDeviceId: prefs.videoDeviceId,
+      });
       if (acquired.stream) {
         const targetStream = stream ?? new MediaStream();
         for (const t of acquired.stream.getVideoTracks()) {
@@ -711,7 +745,7 @@ export function MeetingRoomClient({ roomId }: MeetingRoomClientProps) {
         videoEnabledRef.current = true;
         setVideoEnabled(true);
         setMediaNotice(null);
-        saveMediaPrefs(roomId, { audioEnabled, videoEnabled: true });
+        updateSavedMediaPrefs(audioEnabled, true);
         emitMediaState(audioEnabled, true);
       } else if (acquired.error) {
         setMediaNotice(acquired.error);
@@ -811,16 +845,38 @@ export function MeetingRoomClient({ roomId }: MeetingRoomClientProps) {
                   ? "Negotiating…"
                   : "Waiting for guest";
 
+  const isLive = rtcState === "connected" && socketState === "connected";
+  const hasIssue =
+    socketState === "error" ||
+    socketState === "reconnecting" ||
+    rtcState === "disconnected" ||
+    rtcState === "failed";
+
   return (
-    <main className="flex min-h-screen flex-col bg-slate-950 text-slate-50">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-6 py-4">
-        <div className="min-w-0">
-          <h1 className="truncate text-lg font-semibold text-white">
-            {meeting?.title ?? "One-to-One Meeting"}
-          </h1>
-          <p className="text-xs text-slate-400">
-            Room {roomId.slice(0, 8)}… · {connectionBadge}
-          </p>
+    <main className="flex min-h-screen flex-col bg-[#0b0b0c] text-zinc-100">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] bg-[#0b0b0c]/85 px-5 py-3.5 backdrop-blur-md sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="min-w-0">
+            <h1 className="truncate text-[15px] font-semibold tracking-[-0.015em] text-white">
+              {meeting?.title ?? "One-to-One Meeting"}
+            </h1>
+            <div className="mt-0.5 flex items-center gap-2 text-[11.5px] text-zinc-400">
+              <span>Room {roomId.slice(0, 8)}…</span>
+              <span className="text-zinc-600">·</span>
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    isLive
+                      ? "bg-emerald-400"
+                      : hasIssue
+                        ? "animate-pulse bg-amber-400"
+                        : "animate-pulse bg-zinc-400"
+                  }`}
+                />
+                {connectionBadge}
+              </span>
+            </div>
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
@@ -828,21 +884,38 @@ export function MeetingRoomClient({ roomId }: MeetingRoomClientProps) {
             <button
               type="button"
               onClick={() => void handleCopyInvite()}
-              className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700"
+              className="cal-transition inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#141416] px-3 py-1.5 text-[12px] font-medium text-zinc-200 hover:border-white/[0.16] hover:bg-[#1c1c1f] active:scale-[0.97]"
             >
-              {copiedInvite ? "Invite copied!" : "Copy invite link"}
+              {copiedInvite ? (
+                <>
+                  <CheckIcon className="h-3.5 w-3.5 text-emerald-400" />
+                  <span className="text-emerald-300">Invite copied</span>
+                </>
+              ) : (
+                <>
+                  <CopyIcon className="h-3.5 w-3.5 text-zinc-400" />
+                  <span>Copy invite</span>
+                </>
+              )}
             </button>
           ) : null}
           <button
             type="button"
             onClick={handleToggleChat}
-            className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700"
+            className={`cal-transition inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[12px] font-medium active:scale-[0.97] ${
+              chatOpen
+                ? "border-white/20 bg-white text-zinc-950 hover:bg-zinc-200"
+                : "border-white/[0.08] bg-[#141416] text-zinc-200 hover:border-white/[0.16] hover:bg-[#1c1c1f]"
+            }`}
           >
-            {chatOpen
-              ? "Hide chat"
-              : unreadCount > 0
-                ? `Chat (${unreadCount} new)`
-                : "Show chat"}
+            <MessageIcon className="h-3.5 w-3.5" />
+            <span>
+              {chatOpen
+                ? "Chat"
+                : unreadCount > 0
+                  ? `Chat (${unreadCount})`
+                  : "Chat"}
+            </span>
           </button>
         </div>
       </header>
@@ -850,7 +923,7 @@ export function MeetingRoomClient({ roomId }: MeetingRoomClientProps) {
       {bannerError ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 border-b border-rose-500/30 bg-rose-500/10 px-6 py-2.5 text-sm text-rose-200"
+          className="cal-fade-enter flex flex-wrap items-center justify-between gap-3 border-b border-rose-500/25 bg-rose-500/10 px-6 py-2.5 text-xs text-rose-200"
         >
           <span>{bannerError}</span>
           <div className="flex items-center gap-2">
@@ -862,7 +935,7 @@ export function MeetingRoomClient({ roomId }: MeetingRoomClientProps) {
                   setSocketState("connecting");
                   socketRef.current?.connect();
                 }}
-                className="rounded-md border border-rose-400/40 bg-rose-500/20 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-500/30"
+                className="cal-transition rounded-md border border-rose-400/40 bg-rose-500/20 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-500/30"
               >
                 Retry signaling
               </button>
@@ -873,7 +946,7 @@ export function MeetingRoomClient({ roomId }: MeetingRoomClientProps) {
                 onClick={() => {
                   void pcManagerRef.current?.restartIce();
                 }}
-                className="rounded-md border border-rose-400/40 bg-rose-500/20 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-500/30"
+                className="cal-transition rounded-md border border-rose-400/40 bg-rose-500/20 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-500/30"
               >
                 Reconnect media
               </button>
@@ -885,21 +958,22 @@ export function MeetingRoomClient({ roomId }: MeetingRoomClientProps) {
       {mediaNotice ? (
         <div
           role="status"
-          className="border-b border-amber-500/30 bg-amber-500/10 px-6 py-2.5 text-sm text-amber-100"
+          className="cal-fade-enter border-b border-amber-500/25 bg-amber-500/10 px-6 py-2.5 text-xs text-amber-100"
         >
           <span className="font-medium">{mediaNotice.title}:</span>{" "}
           {mediaNotice.message}
         </div>
       ) : null}
 
-      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-6 py-6 lg:flex-row">
-        <section className="grid flex-1 grid-cols-1 items-center gap-6 md:grid-cols-2">
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-5 py-5 sm:px-6 lg:flex-row">
+        <section className="grid flex-1 grid-cols-1 items-center gap-4 md:grid-cols-2">
           <VideoTile
             displayName={selfInfo?.displayName ?? "You"}
             roleLabel={selfInfo?.role ?? "HOST"}
             stream={localStream}
             muted
             mirror
+            isSelf
             audioEnabled={audioEnabled}
             videoEnabled={videoEnabled}
           />
@@ -931,7 +1005,7 @@ export function MeetingRoomClient({ roomId }: MeetingRoomClientProps) {
               emptyPlaceholderBody={
                 selfInfo?.role === "HOST"
                   ? "Share the invitation link to start your 1:1 call."
-                  : "Connecting you to the host..."
+                  : "Connecting you to the host…"
               }
             />
           )}
@@ -957,41 +1031,56 @@ export function MeetingRoomClient({ roomId }: MeetingRoomClientProps) {
         ) : null}
       </div>
 
-      <footer className="border-t border-slate-800 bg-slate-900/70 px-6 py-4">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-3">
+      <footer className="sticky bottom-0 z-10 flex justify-center px-4 pb-5 pt-2">
+        <div className="cal-card-enter inline-flex flex-wrap items-center justify-center gap-2.5 rounded-2xl border border-white/[0.08] bg-[#141416]/90 px-3.5 py-2.5 shadow-[0_18px_50px_rgba(0,0,0,0.65)] backdrop-blur-xl">
           <button
             type="button"
             onClick={() => void handleToggleMic()}
             disabled={exiting}
-            className={`rounded-lg px-4 py-2.5 text-sm font-medium transition ${
+            aria-label={audioEnabled ? "Mute microphone" : "Unmute microphone"}
+            className={`cal-transition inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-[12.5px] font-medium active:scale-[0.96] disabled:opacity-60 ${
               audioEnabled
-                ? "bg-slate-800 text-white hover:bg-slate-700"
-                : "bg-rose-600 text-white hover:bg-rose-500"
+                ? "border-white/[0.08] bg-[#222225] text-zinc-100 hover:border-white/[0.15] hover:bg-[#2a2a2e]"
+                : "border-rose-500/30 bg-rose-500/15 text-rose-300 hover:bg-rose-500/20"
             }`}
           >
-            {audioEnabled ? "Mute" : "Unmute"}
+            {audioEnabled ? (
+              <MicIcon className="h-4 w-4" />
+            ) : (
+              <MicOffIcon className="h-4 w-4" />
+            )}
+            <span>{audioEnabled ? "Mic" : "Muted"}</span>
           </button>
 
           <button
             type="button"
             onClick={() => void handleToggleCamera()}
             disabled={exiting}
-            className={`rounded-lg px-4 py-2.5 text-sm font-medium transition ${
+            aria-label={videoEnabled ? "Turn camera off" : "Turn camera on"}
+            className={`cal-transition inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-[12.5px] font-medium active:scale-[0.96] disabled:opacity-60 ${
               videoEnabled
-                ? "bg-slate-800 text-white hover:bg-slate-700"
-                : "bg-rose-600 text-white hover:bg-rose-500"
+                ? "border-white/[0.08] bg-[#222225] text-zinc-100 hover:border-white/[0.15] hover:bg-[#2a2a2e]"
+                : "border-rose-500/30 bg-rose-500/15 text-rose-300 hover:bg-rose-500/20"
             }`}
           >
-            {videoEnabled ? "Camera off" : "Camera on"}
+            {videoEnabled ? (
+              <CameraIcon className="h-4 w-4" />
+            ) : (
+              <CameraOffIcon className="h-4 w-4" />
+            )}
+            <span>{videoEnabled ? "Cam" : "Cam off"}</span>
           </button>
+
+          <div className="mx-0.5 h-5 w-px bg-white/[0.08]" aria-hidden="true" />
 
           <button
             type="button"
             onClick={() => void handleLeave()}
             disabled={exiting}
-            className="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-60"
+            className="cal-transition inline-flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#1e1e22] px-3.5 py-2 text-[12.5px] font-medium text-zinc-100 hover:border-white/[0.16] hover:bg-[#28282d] active:scale-[0.96] disabled:opacity-60"
           >
-            Leave
+            <PhoneOffIcon className="h-4 w-4 text-zinc-400" />
+            <span>Leave</span>
           </button>
 
           {selfInfo?.role === "HOST" ? (
@@ -999,7 +1088,7 @@ export function MeetingRoomClient({ roomId }: MeetingRoomClientProps) {
               type="button"
               onClick={() => void handleEndMeeting()}
               disabled={exiting}
-              className="rounded-lg bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-500 disabled:opacity-60"
+              className="cal-transition rounded-xl bg-rose-600 px-3.5 py-2 text-[12.5px] font-semibold text-white hover:bg-rose-500 active:scale-[0.96] disabled:opacity-60"
             >
               End meeting
             </button>

@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { ApiClientError, createMeeting } from "../../lib/apiClient.ts";
 import { parseInviteLink } from "../../lib/inviteUrl.ts";
 import { saveHostDraft, saveInviteToken } from "../../lib/sessionStore.ts";
+import { ArrowRightIcon, ShieldIcon } from "../ui/Icons.tsx";
 
 export function LandingClient() {
   const router = useRouter();
@@ -60,42 +61,47 @@ export function LandingClient() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-50">
-      <div className="mx-auto flex min-h-screen max-w-5xl flex-col justify-center gap-10 px-6 py-12">
-        <header className="max-w-2xl space-y-3">
-          <span className="inline-flex items-center rounded-full border border-indigo-400/30 bg-indigo-500/10 px-3 py-1 text-xs font-medium tracking-wide text-indigo-300">
-            One-to-One Video Communication
-          </span>
-          <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-5xl">
-            Private, reliable 1:1 video calls in your browser.
-          </h1>
-          <p className="text-base leading-7 text-slate-300">
-            Create an unguessable room, share a single-guest invitation link, and
-            connect peer-to-peer over WebRTC with clean reconnection handling.
-          </p>
+    <main className="min-h-screen bg-[#0b0b0c] text-zinc-100">
+      <div className="mx-auto flex min-h-screen max-w-4xl flex-col justify-center gap-10 px-6 py-12">
+        <header className="cal-card-enter max-w-xl space-y-4">
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-[#141416] px-3 py-1 text-[11.5px] font-medium text-zinc-300">
+            <ShieldIcon className="h-3.5 w-3.5 text-zinc-400" />
+            <span>Private 1:1 WebRTC Video</span>
+          </div>
+
+          <div className="space-y-2.5">
+            <h1 className="text-3xl font-semibold tracking-[-0.025em] text-white sm:text-4xl">
+              Focused, private 1:1 calls in your browser.
+            </h1>
+            <p className="text-[14.5px] leading-6 text-zinc-400">
+              Create an unguessable room, share a single-guest invite link, and
+              connect peer-to-peer with clean audio/video checks before joining.
+            </p>
+          </div>
         </header>
 
-        <section className="grid gap-6 md:grid-cols-2">
+        <section className="grid gap-5 md:grid-cols-2">
           <form
-            className="flex flex-col justify-between gap-6 rounded-2xl border border-slate-800 bg-slate-900/80 p-6 shadow-xl"
+            className="cal-card-enter flex flex-col justify-between gap-6 rounded-2xl border border-white/[0.08] bg-[#141416] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.5)]"
             onSubmit={(e) => void handleCreateMeeting(e)}
           >
             <div className="space-y-4">
-              <div>
-                <h2 className="text-xl font-semibold text-white">
+              <div className="space-y-1">
+                <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-white">
                   Create a meeting
                 </h2>
-                <p className="mt-1 text-sm text-slate-400">
+                <p className="text-[12.5px] leading-5 text-zinc-400">
                   Start a new 1:1 room as the host and generate an invite link.
                 </p>
               </div>
 
               <div className="space-y-1.5">
                 <label
-                  className="block text-sm font-medium text-slate-200"
+                  className="block text-[12.5px] font-medium text-zinc-200"
                   htmlFor="meeting-title"
                 >
-                  Meeting title <span className="text-slate-400">(optional)</span>
+                  Meeting title{" "}
+                  <span className="font-normal text-zinc-500">(optional)</span>
                 </label>
                 <input
                   id="meeting-title"
@@ -104,16 +110,17 @@ export function LandingClient() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="Technical discussion"
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-400 focus:outline-none"
+                  className="cal-transition w-full rounded-lg border border-white/[0.08] bg-[#1a1a1d] px-3 py-2 text-[13px] text-zinc-100 placeholder-zinc-500 hover:border-white/[0.14] focus:border-white/25 focus:bg-[#1e1e22] focus:outline-none"
                 />
               </div>
 
               <div className="space-y-1.5">
                 <label
-                  className="block text-sm font-medium text-slate-200"
+                  className="block text-[12.5px] font-medium text-zinc-200"
                   htmlFor="host-name"
                 >
-                  Your display name <span className="text-slate-400">(optional)</span>
+                  Your display name{" "}
+                  <span className="font-normal text-zinc-500">(optional)</span>
                 </label>
                 <input
                   id="host-name"
@@ -122,14 +129,14 @@ export function LandingClient() {
                   value={hostDisplayName}
                   onChange={(e) => setHostDisplayName(e.target.value)}
                   placeholder="Alice"
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-400 focus:outline-none"
+                  className="cal-transition w-full rounded-lg border border-white/[0.08] bg-[#1a1a1d] px-3 py-2 text-[13px] text-zinc-100 placeholder-zinc-500 hover:border-white/[0.14] focus:border-white/25 focus:bg-[#1e1e22] focus:outline-none"
                 />
               </div>
 
               {createError ? (
                 <p
                   role="alert"
-                  className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-200"
+                  className="cal-fade-enter rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
                 >
                   {createError}
                 </p>
@@ -139,22 +146,23 @@ export function LandingClient() {
             <button
               type="submit"
               disabled={creating}
-              className="w-full rounded-lg bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-60"
+              className="cal-transition inline-flex w-full items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-[13px] font-semibold text-zinc-950 hover:bg-zinc-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {creating ? "Creating room..." : "Create meeting"}
+              <span>{creating ? "Creating room…" : "Create meeting"}</span>
+              {!creating ? <ArrowRightIcon className="h-3.5 w-3.5" /> : null}
             </button>
           </form>
 
           <form
-            className="flex flex-col justify-between gap-6 rounded-2xl border border-slate-800 bg-slate-900/80 p-6 shadow-xl"
+            className="cal-card-enter flex flex-col justify-between gap-6 rounded-2xl border border-white/[0.08] bg-[#141416] p-6 shadow-[0_24px_80px_rgba(0,0,0,0.5)] [animation-delay:60ms]"
             onSubmit={handleJoinMeeting}
           >
             <div className="space-y-4">
-              <div>
-                <h2 className="text-xl font-semibold text-white">
+              <div className="space-y-1">
+                <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-white">
                   Join via invitation link
                 </h2>
-                <p className="mt-1 text-sm text-slate-400">
+                <p className="text-[12.5px] leading-5 text-zinc-400">
                   Paste the invitation URL shared by the host to preview your
                   devices before joining.
                 </p>
@@ -162,7 +170,7 @@ export function LandingClient() {
 
               <div className="space-y-1.5">
                 <label
-                  className="block text-sm font-medium text-slate-200"
+                  className="block text-[12.5px] font-medium text-zinc-200"
                   htmlFor="invite-url"
                 >
                   Invitation URL
@@ -176,14 +184,14 @@ export function LandingClient() {
                     if (joinError) setJoinError(null);
                   }}
                   placeholder="https://.../meeting/<roomId>/join?token=..."
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-400 focus:outline-none"
+                  className="cal-transition w-full rounded-lg border border-white/[0.08] bg-[#1a1a1d] px-3 py-2 text-[13px] text-zinc-100 placeholder-zinc-500 hover:border-white/[0.14] focus:border-white/25 focus:bg-[#1e1e22] focus:outline-none"
                 />
               </div>
 
               {joinError ? (
                 <p
                   role="alert"
-                  className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-200"
+                  className="cal-fade-enter rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
                 >
                   {joinError}
                 </p>
@@ -192,9 +200,10 @@ export function LandingClient() {
 
             <button
               type="submit"
-              className="w-full rounded-lg border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-700"
+              className="cal-transition inline-flex w-full items-center justify-center gap-2 rounded-lg border border-white/[0.1] bg-[#1f1f23] px-4 py-2.5 text-[13px] font-semibold text-zinc-100 hover:border-white/[0.18] hover:bg-[#27272c] active:scale-[0.98]"
             >
-              Continue to pre-join
+              <span>Continue to pre-join</span>
+              <ArrowRightIcon className="h-3.5 w-3.5 text-zinc-400" />
             </button>
           </form>
         </section>
